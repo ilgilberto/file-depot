@@ -20,6 +20,13 @@
     <properties>
         <java.version>26</java.version>
         <maven.compiler.release>26</maven.compiler.release>
+
+        <!-- Deploy remoto Docker/Traefik tramite OpenSSH. -->
+        <remote.deploy.skip>false</remote.deploy.skip>
+        <deploy.ssh.target>file-depot-prod</deploy.ssh.target>
+        <deploy.remote.dir>/root/traefik-docker/apps/file-depot</deploy.remote.dir>
+        <deploy.remote.staging.file>/tmp/file-depot-${project.version}.upload.jar</deploy.remote.staging.file>
+        <deploy.container.service>file-depot</deploy.container.service>
     </properties>
 
     <dependencies>
@@ -76,6 +83,19 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!--
+                Il deploy standard verso un repository Maven viene disabilitato:
+                in questo progetto la fase deploy pubblica direttamente il microservizio Docker.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-deploy-plugin</artifactId>
+                <version>3.1.4</version>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -83,6 +103,49 @@
                 <configuration>
                     <mainClass>it.gilberto.filedepot.tool.RootPasswordYamlEditor</mainClass>
                 </configuration>
+                <executions>
+                    <execution>
+                        <id>upload-jar-to-server</id>
+                        <phase>deploy</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${remote.deploy.skip}</skip>
+                            <executable>scp</executable>
+                            <inheritIo>true</inheritIo>
+                            <arguments>
+                                <argument>-o</argument>
+                                <argument>BatchMode=yes</argument>
+                                <argument>-o</argument>
+                                <argument>ConnectTimeout=15</argument>
+                                <argument>${project.build.directory}/${project.build.finalName}.jar</argument>
+                                <argument>${deploy.ssh.target}:${deploy.remote.staging.file}</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>restart-remote-container</id>
+                        <phase>deploy</phase>
+                        <goals>
+                            <goal>exec</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${remote.deploy.skip}</skip>
+                            <executable>ssh</executable>
+                            <inheritIo>true</inheritIo>
+                            <arguments>
+                                <argument>-o</argument>
+                                <argument>BatchMode=yes</argument>
+                                <argument>-o</argument>
+                                <argument>ConnectTimeout=15</argument>
+                                <argument>${deploy.ssh.target}</argument>
+                                <argument>set -eu; mkdir -p '${deploy.remote.dir}/app'; cd '${deploy.remote.dir}'; rm -f app/*.jar; mv '${deploy.remote.staging.file}' app/file-depot.jar; docker compose up -d --build --force-recreate '${deploy.container.service}'; docker compose ps '${deploy.container.service}'</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
