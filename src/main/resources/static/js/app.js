@@ -406,16 +406,36 @@
     });
 
     fileInput.addEventListener('change', async () => {
-        const file = fileInput.files?.[0];
-        if (!file) return;
+        const files = Array.from(fileInput.files || []);
+        if (files.length === 0) return;
+
         const formData = new FormData();
-        formData.append('file', file);
+        files.forEach(file => formData.append('files', file));
         const query = state.currentFolderId ? `?parentId=${encodeURIComponent(state.currentFolderId)}` : '';
+
         try {
-            notify(`Caricamento di ${file.name}…`);
-            await api(`/api/entries/files${query}`, {method: 'POST', body: formData});
-            notify('File caricato');
+            notify(files.length === 1
+                ? `Caricamento di ${files[0].name}…`
+                : `Caricamento di ${files.length} file…`);
+
+            const result = await api(`/api/entries/files/batch${query}`, {
+                method: 'POST',
+                body: formData
+            });
             await loadEntries();
+
+            const uploadedCount = result.uploaded?.length || 0;
+            const failures = result.failures || [];
+            if (failures.length === 0) {
+                notify(uploadedCount === 1 ? 'File caricato' : `${uploadedCount} file caricati`);
+                return;
+            }
+
+            const firstFailure = failures[0];
+            const failureDetail = failures.length === 1
+                ? `${firstFailure.fileName}: ${firstFailure.message}`
+                : `${firstFailure.fileName}: ${firstFailure.message} (+${failures.length - 1} altri)`;
+            notify(`${uploadedCount} caricati, ${failures.length} non caricati. ${failureDetail}`, true);
         } catch (error) {
             notify(error.message, true);
         } finally {

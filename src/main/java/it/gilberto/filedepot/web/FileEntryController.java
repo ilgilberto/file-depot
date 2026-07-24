@@ -8,10 +8,12 @@ import it.gilberto.filedepot.storage.FolderCreateRequest;
 import it.gilberto.filedepot.storage.MoveEntryRequest;
 import it.gilberto.filedepot.storage.RenameRequest;
 import it.gilberto.filedepot.storage.ReorderRequest;
+import it.gilberto.filedepot.storage.StorageException;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,7 +30,9 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @RestController
@@ -61,6 +65,32 @@ public class FileEntryController {
                              @RequestParam("file") MultipartFile file,
                              Authentication authentication) {
         return service.upload(SecuritySupport.principal(authentication), parentId, file);
+    }
+
+    @PostMapping(value = "/files/batch", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    BatchUploadResponse uploadMultiple(@RequestParam(required = false) UUID parentId,
+                                       @RequestParam("files") List<MultipartFile> files,
+                                       Authentication authentication) {
+        if (files == null || files.isEmpty()) {
+            throw new StorageException(HttpStatus.BAD_REQUEST, "Selezionare almeno un file");
+        }
+
+        var principal = SecuritySupport.principal(authentication);
+        var uploaded = new ArrayList<FileEntryResponse>(files.size());
+        var failures = new ArrayList<UploadFailure>();
+
+        for (var file : files) {
+            try {
+                uploaded.add(service.upload(principal, parentId, file));
+            } catch (StorageException exception) {
+                failures.add(new UploadFailure(
+                        Objects.requireNonNullElse(file.getOriginalFilename(), "file"),
+                        exception.getMessage()
+                ));
+            }
+        }
+
+        return new BatchUploadResponse(uploaded, failures);
     }
 
     @PatchMapping("/{id}/name")
