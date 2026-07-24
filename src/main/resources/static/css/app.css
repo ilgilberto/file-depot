@@ -310,7 +310,7 @@ input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(77, 93, 2
 .users-table th, .users-table td { padding: 16px 18px; border-bottom: 1px solid var(--line); text-align: left; }
 .users-table th { color: var(--muted); font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; background: #f8f9fc; }
 .users-table tbody tr:last-child td { border-bottom: 0; }
-.actions-column { width: 180px; text-align: right !important; }
+.actions-column { width: 290px; text-align: right !important; }
 .table-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .table-button { border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; background: white; color: var(--text); font-weight: 700; }
 .table-button.danger { color: var(--danger); }
@@ -336,6 +336,14 @@ input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(77, 93, 2
 .choice-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: #e9ebff; color: var(--primary); font-size: 1.4rem; }
 .folder-choice { background: #fff0a8; }
 .field-hint { margin: -3px 0 4px; font-size: .8rem; }
+.password-user-summary {
+    margin: 0 0 8px;
+    padding: 11px 13px;
+    border-radius: 11px;
+    background: #f3f4ff;
+    color: var(--muted);
+}
+.password-user-summary strong { color: var(--text); }
 .toast {
     position: fixed;
     z-index: 100;

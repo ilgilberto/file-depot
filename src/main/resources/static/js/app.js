@@ -14,6 +14,14 @@
     const currentUsername = document.body.dataset.username;
     const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
     const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+    const applicationBaseUrl = (document.querySelector('meta[name="application-base-url"]')?.content || '/')
+        .replace(/\/+$/, '');
+
+    function applicationUrl(path) {
+        if (!path || /^https?:\/\//i.test(path)) return path;
+        const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+        return `${applicationBaseUrl}${normalizedPath}`;
+    }
 
     const entriesContainer = document.getElementById('entries');
     const emptyState = document.getElementById('empty-state');
@@ -37,7 +45,7 @@
             headers.set('Content-Type', 'application/json');
         }
 
-        const response = await fetch(url, {...options, headers});
+        const response = await fetch(applicationUrl(url), {...options, headers});
         if (!response.ok) {
             let message = `Operazione non riuscita (${response.status})`;
             try {
@@ -210,7 +218,7 @@
                 openFolder(entry.id);
                 break;
             case 'download':
-                window.location.assign(`/api/entries/${entry.id}/download`);
+                window.location.assign(applicationUrl(`/api/entries/${entry.id}/download`));
                 break;
             case 'rename':
                 openRenameDialog(entry);
@@ -489,10 +497,12 @@
                 <td>
                     <div class="table-actions">
                         <button class="table-button" type="button" data-user-action="edit">Modifica</button>
+                        <button class="table-button" type="button" data-user-action="password">Password</button>
                         <button class="table-button danger" type="button" data-user-action="delete">Elimina</button>
                     </div>
                 </td>`;
             row.querySelector('[data-user-action="edit"]').addEventListener('click', () => openUserDialog(user));
+            row.querySelector('[data-user-action="password"]').addEventListener('click', () => openPasswordDialog(user));
             row.querySelector('[data-user-action="delete"]').addEventListener('click', () => deleteUser(user));
             body.append(row);
         }
@@ -503,13 +513,23 @@
         document.getElementById('user-dialog-title').textContent = user ? 'Modifica utente' : 'Nuovo utente';
         document.getElementById('user-id').value = user?.id || '';
         document.getElementById('user-username').value = user?.username || '';
-        document.getElementById('user-password').value = '';
-        document.getElementById('user-password').required = !user;
-        document.getElementById('password-hint').textContent = user
-            ? 'Lascia vuoto per mantenere la password attuale.'
-            : 'Minimo 8 caratteri.';
+        const passwordFields = document.getElementById('user-password-fields');
+        const passwordInput = document.getElementById('user-password');
+        passwordInput.value = '';
+        passwordInput.required = !user;
+        passwordFields.hidden = Boolean(user);
         dialog.showModal();
         requestAnimationFrame(() => document.getElementById('user-username').focus());
+    }
+
+    function openPasswordDialog(user) {
+        const dialog = document.getElementById('password-dialog');
+        document.getElementById('password-user-id').value = user.id;
+        document.getElementById('password-username').textContent = user.username;
+        document.getElementById('new-user-password').value = '';
+        document.getElementById('confirm-user-password').value = '';
+        dialog.showModal();
+        requestAnimationFrame(() => document.getElementById('new-user-password').focus());
     }
 
     async function deleteUser(user) {
@@ -530,7 +550,7 @@
             event.preventDefault();
             const id = document.getElementById('user-id').value;
             const username = document.getElementById('user-username').value.trim();
-            const password = document.getElementById('user-password').value;
+            const password = id ? '' : document.getElementById('user-password').value;
             try {
                 await api(id ? `/api/admin/users/${id}` : '/api/admin/users', {
                     method: id ? 'PUT' : 'POST',
@@ -540,6 +560,31 @@
                 notify(id ? 'Utente aggiornato' : 'Utente creato');
                 await loadUsers();
                 await loadEntries();
+            } catch (error) {
+                notify(error.message, true);
+            }
+        });
+
+        document.getElementById('password-form').addEventListener('submit', async event => {
+            event.preventDefault();
+            const id = document.getElementById('password-user-id').value;
+            const password = document.getElementById('new-user-password').value;
+            const confirmation = document.getElementById('confirm-user-password').value;
+
+            if (password !== confirmation) {
+                notify('Le password inserite non coincidono', true);
+                document.getElementById('confirm-user-password').focus();
+                return;
+            }
+
+            try {
+                await api(`/api/admin/users/${id}/password`, {
+                    method: 'PUT',
+                    body: JSON.stringify({password})
+                });
+                document.getElementById('password-dialog').close();
+                notify('Password aggiornata');
+                await loadUsers();
             } catch (error) {
                 notify(error.message, true);
             }

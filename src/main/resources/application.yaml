@@ -42,7 +42,7 @@ app:
   root:
     username: root
     # Password iniziale: ChangeMe!2026. Sostituirla tramite RootPasswordYamlEditor.
-    password: '$2a$12$ySnlqR73Wufy/8ZWLAbBTuhW4rmSUo8xh1r/4jVLn0ohEAQsDfSRK'
+    password: '$2a$12$SsVU6jjjxi2snxh7xu99g.MJyI5xl2lyVHILDj5HdNRaOYwoxSaHG'
   storage:
     root: ./data/files
 

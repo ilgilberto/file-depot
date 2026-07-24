@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -50,6 +51,33 @@ class AppUserServiceTest {
 
         verify(fileStorageService).renameOwner("mario", "luigi");
         verify(passwordEncoder, never()).encode(any(CharSequence.class));
+    }
+
+    @Test
+    void updatesExistingUserPasswordWithEncodedValue() {
+        var user = new AppUser("mario", "old-hash");
+        when(repository.findById(7L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("NuovaPassword1")).thenReturn("new-hash");
+        when(repository.saveAndFlush(user)).thenReturn(user);
+
+        service.updatePassword(7L, new UserPasswordRequest("NuovaPassword1"));
+
+        assertThat(user.getPasswordHash()).isEqualTo("new-hash");
+        verify(passwordEncoder).encode("NuovaPassword1");
+        verify(repository).saveAndFlush(user);
+    }
+
+    @Test
+    void rejectsTooShortPasswordWhenUpdatingExistingUser() {
+        var user = new AppUser("mario", "old-hash");
+        when(repository.findById(7L)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> service.updatePassword(7L, new UserPasswordRequest("breve")))
+                .isInstanceOf(StorageException.class)
+                .hasMessageContaining("almeno 8 caratteri");
+
+        verify(passwordEncoder, never()).encode(any(CharSequence.class));
+        verify(repository, never()).saveAndFlush(any(AppUser.class));
     }
 
     @Test

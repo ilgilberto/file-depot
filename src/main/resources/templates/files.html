@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <meta name="application-base-url" th:content="@{/}">
     <title>File Depot</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
@@ -128,12 +129,33 @@
         <input id="user-id" type="hidden">
         <label for="user-username">User ID</label>
         <input id="user-username" maxlength="80" pattern="[A-Za-z0-9._-]{3,80}" required autocomplete="off">
-        <label for="user-password">Password</label>
-        <input id="user-password" type="password" minlength="8" autocomplete="new-password">
-        <p id="password-hint" class="field-hint">Minimo 8 caratteri.</p>
+        <div id="user-password-fields">
+            <label for="user-password">Password</label>
+            <input id="user-password" type="password" minlength="8" autocomplete="new-password">
+            <p id="password-hint" class="field-hint">Minimo 8 caratteri.</p>
+        </div>
         <div class="modal-actions">
             <button class="secondary-button" type="button" data-close-dialog="user-dialog">Annulla</button>
             <button class="primary-button" type="submit">Salva</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="password-dialog" class="modal">
+    <form id="password-form" class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog="password-dialog" aria-label="Chiudi">×</button>
+        <p class="eyebrow">Sicurezza utente</p>
+        <h2>Modifica password</h2>
+        <input id="password-user-id" type="hidden">
+        <p class="password-user-summary">Nuova password per <strong id="password-username"></strong></p>
+        <label for="new-user-password">Nuova password</label>
+        <input id="new-user-password" type="password" minlength="8" required autocomplete="new-password">
+        <label for="confirm-user-password">Conferma password</label>
+        <input id="confirm-user-password" type="password" minlength="8" required autocomplete="new-password">
+        <p class="field-hint">La password deve contenere almeno 8 caratteri.</p>
+        <div class="modal-actions">
+            <button class="secondary-button" type="button" data-close-dialog="password-dialog">Annulla</button>
+            <button class="primary-button" type="submit">Aggiorna password</button>
         </div>
     </form>
 </dialog>

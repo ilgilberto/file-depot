@@ -69,6 +69,14 @@ public class AppUserService {
     }
 
     @Transactional
+    public UserResponse updatePassword(long id, UserPasswordRequest request) {
+        var user = find(id);
+        validatePassword(request.password(), true);
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        return toResponse(repository.saveAndFlush(user));
+    }
+
+    @Transactional
     public void delete(long id) {
         var user = find(id);
         fileStorageService.deleteAllOwnedBy(user.getUsername());

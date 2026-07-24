@@ -1,6 +1,7 @@
 package it.gilberto.filedepot.web;
 
 import it.gilberto.filedepot.user.AppUserService;
+import it.gilberto.filedepot.user.UserPasswordRequest;
 import it.gilberto.filedepot.user.UserRequest;
 import it.gilberto.filedepot.user.UserResponse;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -37,6 +38,11 @@ public class AdminUserController {
     @PutMapping("/{id}")
     UserResponse update(@PathVariable long id, @RequestBody UserRequest request) {
         return service.update(id, request);
+    }
+
+    @PutMapping("/{id}/password")
+    UserResponse updatePassword(@PathVariable long id, @RequestBody UserPasswordRequest request) {
+        return service.updatePassword(id, request);
     }
 
     @DeleteMapping("/{id}")
