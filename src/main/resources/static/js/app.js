@@ -34,6 +34,7 @@
     const fileInput = document.getElementById('file-input');
     const toast = document.getElementById('toast');
     let toastTimer;
+    let activeContextMenu = null;
 
     async function api(url, options = {}) {
         const method = (options.method || 'GET').toUpperCase();
@@ -149,6 +150,7 @@
     }
 
     function renderEntries() {
+        closeContextMenus();
         entriesContainer.innerHTML = '';
         emptyState.hidden = state.entries.length !== 0;
         for (const entry of state.entries) {
@@ -189,8 +191,11 @@
                 </div>
             </div>`;
 
+        const entryActions = row.querySelector('.entry-actions');
+        const contextMenu = row.querySelector('.context-menu');
+        contextMenu.entryActionsOwner = entryActions;
         row.querySelector('.more-button').addEventListener('click', event => toggleContextMenu(event, row));
-        row.querySelector('.context-menu').addEventListener('click', event => handleEntryAction(event, entry));
+        contextMenu.addEventListener('click', event => handleEntryAction(event, entry));
         if (isDirectory) {
             row.querySelector('.entry-main').addEventListener('dblclick', () => openFolder(entry.id));
             row.querySelector('.entry-icon').addEventListener('dblclick', () => openFolder(entry.id));
@@ -201,17 +206,67 @@
 
     function toggleContextMenu(event, row) {
         event.stopPropagation();
-        document.querySelectorAll('.context-menu').forEach(menu => {
-            if (menu !== row.querySelector('.context-menu')) menu.hidden = true;
-        });
+        const anchor = event.currentTarget;
         const menu = row.querySelector('.context-menu');
-        menu.hidden = !menu.hidden;
+        const wasOpen = activeContextMenu === menu && !menu.hidden;
+
+        closeContextMenus();
+        if (wasOpen) return;
+
+        menu.hidden = false;
+        menu.classList.add('context-menu-floating');
+        document.body.append(menu);
+        activeContextMenu = menu;
+        positionContextMenu(menu, anchor);
+    }
+
+    function positionContextMenu(menu, anchor) {
+        if (!menu || !anchor?.isConnected) return;
+
+        const viewportMargin = 10;
+        const menuGap = 7;
+        const anchorRect = anchor.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+
+        const maximumLeft = Math.max(
+            viewportMargin,
+            window.innerWidth - menuRect.width - viewportMargin
+        );
+        const left = Math.min(
+            maximumLeft,
+            Math.max(viewportMargin, anchorRect.right - menuRect.width)
+        );
+
+        const spaceBelow = window.innerHeight - anchorRect.bottom;
+        const top = spaceBelow >= menuRect.height + menuGap + viewportMargin
+            ? anchorRect.bottom + menuGap
+            : Math.max(viewportMargin, anchorRect.top - menuRect.height - menuGap);
+
+        menu.style.left = `${left}px`;
+        menu.style.top = `${top}px`;
+    }
+
+    function closeContextMenus() {
+        document.querySelectorAll('.context-menu').forEach(menu => {
+            menu.hidden = true;
+            menu.classList.remove('context-menu-floating');
+            menu.style.removeProperty('left');
+            menu.style.removeProperty('top');
+
+            const owner = menu.entryActionsOwner;
+            if (owner?.isConnected && menu.parentElement !== owner) {
+                owner.append(menu);
+            } else if (!owner?.isConnected && menu.parentElement === document.body) {
+                menu.remove();
+            }
+        });
+        activeContextMenu = null;
     }
 
     async function handleEntryAction(event, entry) {
         const action = event.target.closest('button')?.dataset.action;
         if (!action) return;
-        event.currentTarget.hidden = true;
+        closeContextMenus();
 
         switch (action) {
             case 'open':
@@ -476,10 +531,12 @@
         await moveEntry(entryId, destinationParentId);
     });
     document.addEventListener('click', event => {
-        if (!event.target.closest('.entry-actions')) {
-            document.querySelectorAll('.context-menu').forEach(menu => menu.hidden = true);
+        if (!event.target.closest('.entry-actions') && !event.target.closest('.context-menu')) {
+            closeContextMenus();
         }
     });
+    window.addEventListener('resize', closeContextMenus);
+    window.addEventListener('scroll', closeContextMenus, true);
     document.querySelectorAll('[data-close-dialog]').forEach(button => {
         button.addEventListener('click', () => document.getElementById(button.dataset.closeDialog).close());
     });
