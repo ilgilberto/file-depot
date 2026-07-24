@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>File Depot</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="app-page" th:attr="data-root=${root},data-username=${username}">
+<header class="app-header">
+    <div class="brand-inline">
+        <div class="brand-mark small" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H10l2 2h5.5A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/></svg>
+        </div>
+        <div>
+            <strong>File Depot</strong>
+            <span>Deposito documentale</span>
+        </div>
+    </div>
+    <div class="account-area">
+        <span class="role-pill" th:text="${root ? 'ROOT' : 'UTENTE'}">UTENTE</span>
+        <span class="username" th:text="${username}">utente</span>
+        <form th:action="@{/logout}" method="post">
+            <button class="ghost-button" type="submit">Esci</button>
+        </form>
+    </div>
+</header>
+
+<main class="workspace">
+    <nav class="tabs" th:if="${root}" aria-label="Sezioni">
+        <button class="tab-button active" type="button" data-tab="files-panel">File</button>
+        <button class="tab-button" type="button" data-tab="users-panel">Utenti</button>
+    </nav>
+
+    <section id="files-panel" class="tab-panel active" aria-labelledby="files-heading">
+        <div class="panel-heading">
+            <div>
+                <p class="eyebrow">Archivio personale</p>
+                <h1 id="files-heading">File e cartelle</h1>
+            </div>
+            <p class="panel-copy" th:if="${root}">Come root visualizzi i contenuti di tutti gli utenti. Il proprietario è indicato su ogni riga.</p>
+        </div>
+
+        <div class="file-toolbar">
+            <nav id="breadcrumbs" class="breadcrumbs" aria-label="Percorso">
+                <button class="breadcrumb home-breadcrumb" type="button" data-folder-id="" title="Home" aria-label="Cartella principale">
+                    <svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+                </button>
+            </nav>
+            <button id="add-entry" class="add-button" type="button" title="Aggiungi file o cartella" aria-label="Aggiungi file o cartella">+</button>
+        </div>
+
+        <div id="loading" class="loading-state" hidden>
+            <span class="spinner"></span> Caricamento…
+        </div>
+        <div id="entries" class="entry-list" aria-live="polite"></div>
+        <div id="empty-state" class="empty-state" hidden>
+            <div class="empty-icon">+</div>
+            <h2>La cartella è vuota</h2>
+            <p>Usa il pulsante + per creare una cartella o caricare un file.</p>
+        </div>
+    </section>
+
+    <section id="users-panel" class="tab-panel" th:if="${root}" aria-labelledby="users-heading">
+        <div class="panel-heading users-heading">
+            <div>
+                <p class="eyebrow">Amministrazione</p>
+                <h1 id="users-heading">Utenti applicativi</h1>
+            </div>
+            <button id="new-user" class="primary-button" type="button">Nuovo utente</button>
+        </div>
+        <div class="table-shell">
+            <table class="users-table">
+                <thead><tr><th>User ID</th><th>Ultima modifica</th><th class="actions-column">Azioni</th></tr></thead>
+                <tbody id="users-body"></tbody>
+            </table>
+            <div id="users-empty" class="empty-state compact" hidden>
+                <h2>Nessun utente applicativo</h2>
+                <p>Crea il primo utente con il pulsante in alto.</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<dialog id="add-dialog" class="modal">
+    <form method="dialog" class="modal-card">
+        <button class="modal-close" value="cancel" aria-label="Chiudi">×</button>
+        <p class="eyebrow">Nuovo elemento</p>
+        <h2>Cosa vuoi aggiungere?</h2>
+        <div class="choice-grid">
+            <button id="choose-folder" class="choice-card" type="button">
+                <span class="choice-icon folder-choice">📁</span>
+                <strong>Cartella</strong>
+                <span>Crea una nuova directory</span>
+            </button>
+            <button id="choose-file" class="choice-card" type="button">
+                <span class="choice-icon">↑</span>
+                <strong>File</strong>
+                <span>Carica dal dispositivo</span>
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="name-dialog" class="modal">
+    <form id="name-form" class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog="name-dialog" aria-label="Chiudi">×</button>
+        <p id="name-eyebrow" class="eyebrow">Nuova cartella</p>
+        <h2 id="name-title">Nome della cartella</h2>
+        <label for="entry-name">Nome</label>
+        <input id="entry-name" maxlength="180" required autocomplete="off">
+        <div class="modal-actions">
+            <button class="secondary-button" type="button" data-close-dialog="name-dialog">Annulla</button>
+            <button class="primary-button" type="submit">Salva</button>
+        </div>
+    </form>
+</dialog>
+
+<input id="file-input" type="file" hidden>
+
+<dialog id="user-dialog" class="modal">
+    <form id="user-form" class="modal-card">
+        <button class="modal-close" type="button" data-close-dialog="user-dialog" aria-label="Chiudi">×</button>
+        <p class="eyebrow">Gestione utente</p>
+        <h2 id="user-dialog-title">Nuovo utente</h2>
+        <input id="user-id" type="hidden">
+        <label for="user-username">User ID</label>
+        <input id="user-username" maxlength="80" pattern="[A-Za-z0-9._-]{3,80}" required autocomplete="off">
+        <label for="user-password">Password</label>
+        <input id="user-password" type="password" minlength="8" autocomplete="new-password">
+        <p id="password-hint" class="field-hint">Minimo 8 caratteri.</p>
+        <div class="modal-actions">
+            <button class="secondary-button" type="button" data-close-dialog="user-dialog">Annulla</button>
+            <button class="primary-button" type="submit">Salva</button>
+        </div>
+    </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

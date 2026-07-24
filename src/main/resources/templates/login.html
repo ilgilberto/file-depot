@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Accesso · File Depot</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="login-page">
+<main class="login-shell">
+    <section class="login-card" aria-labelledby="login-title">
+        <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H10l2 2h5.5A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/></svg>
+        </div>
+        <p class="eyebrow">Deposito documentale</p>
+        <h1 id="login-title">File Depot</h1>
+        <p class="login-subtitle">Accedi con l'account root o con un utente applicativo.</p>
+
+        <div class="alert alert-error" th:if="${param.error}">User ID o password non validi.</div>
+        <div class="alert alert-success" th:if="${param.logout}">Sessione terminata correttamente.</div>
+
+        <form class="login-form" th:action="@{/login}" method="post">
+            <label for="username">User ID</label>
+            <input id="username" name="username" type="text" autocomplete="username" required autofocus>
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+
+            <button class="primary-button full-width" type="submit">Accedi</button>
+        </form>
+        <p class="login-footnote">Le credenziali vengono verificate tramite hash BCrypt.</p>
+    </section>
+</main>
+</body>
+</html>
