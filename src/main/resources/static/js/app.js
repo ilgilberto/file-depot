@@ -97,9 +97,64 @@
         return `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[type] || icons.file}</svg>`;
     }
 
-    function formatTime(instant) {
+    const entryTimeFormatter = new Intl.DateTimeFormat('it-IT', {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+    const entryDateFormatter = new Intl.DateTimeFormat('it-IT', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    });
+    const entryWeekdayFormatter = new Intl.DateTimeFormat('it-IT', {
+        weekday: 'long'
+    });
+
+    function startOfLocalDay(date) {
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    }
+
+    function sameLocalDay(first, second) {
+        return first.getFullYear() === second.getFullYear()
+            && first.getMonth() === second.getMonth()
+            && first.getDate() === second.getDate();
+    }
+
+    function capitalize(value) {
+        if (!value) return value;
+        return value.charAt(0).toLocaleUpperCase('it-IT') + value.slice(1);
+    }
+
+    function formatEntryUploadDateTime(instant, now = new Date()) {
         if (!instant) return '';
-        return new Intl.DateTimeFormat('it-IT', {hour: '2-digit', minute: '2-digit'}).format(new Date(instant));
+
+        const uploadedAt = new Date(instant);
+        if (Number.isNaN(uploadedAt.getTime())) return '';
+
+        const time = entryTimeFormatter.format(uploadedAt);
+        if (sameLocalDay(uploadedAt, now)) {
+            return time;
+        }
+
+        const today = startOfLocalDay(now);
+        const yesterday = new Date(today);
+        yesterday.setDate(today.getDate() - 1);
+        if (sameLocalDay(uploadedAt, yesterday)) {
+            return `Ieri · ${time}`;
+        }
+
+        const startOfWeek = new Date(today);
+        const daysSinceMonday = (today.getDay() + 6) % 7;
+        startOfWeek.setDate(today.getDate() - daysSinceMonday);
+
+        const startOfNextWeek = new Date(startOfWeek);
+        startOfNextWeek.setDate(startOfWeek.getDate() + 7);
+        const uploadedDay = startOfLocalDay(uploadedAt);
+        if (uploadedDay >= startOfWeek && uploadedDay < startOfNextWeek) {
+            return `${capitalize(entryWeekdayFormatter.format(uploadedAt))} · ${time}`;
+        }
+
+        return `${entryDateFormatter.format(uploadedAt)} · ${time}`;
     }
 
     function formatDateTime(instant) {
@@ -166,7 +221,7 @@
         row.dataset.kind = entry.kind;
         row.draggable = true;
         const isDirectory = entry.kind === 'DIRECTORY';
-        const secondary = isDirectory ? 'Cartella' : `${formatTime(entry.uploadedAt)} · ${entry.sizeLabel}`;
+        const secondary = isDirectory ? 'Cartella' : `${formatEntryUploadDateTime(entry.uploadedAt)} · ${entry.sizeLabel}`;
         const rootOwner = rootUser ? `<span class="owner-pill desktop-owner">${escapeHtml(entry.owner)}</span>` : '';
         const directoryAction = isDirectory
             ? '<button type="button" data-action="open">Entra nella cartella</button>'
@@ -180,7 +235,7 @@
                 <span class="entry-subline">${escapeHtml(secondary)}${rootUser ? ` · ${escapeHtml(entry.owner)}` : ''}</span>
             </div>
             ${rootOwner}
-            <span class="entry-meta desktop-secondary">${isDirectory ? 'Cartella' : formatTime(entry.uploadedAt)}</span>
+            <span class="entry-meta desktop-secondary">${isDirectory ? 'Cartella' : formatEntryUploadDateTime(entry.uploadedAt)}</span>
             <span class="entry-meta">${isDirectory ? '' : escapeHtml(entry.sizeLabel)}</span>
             <div class="entry-actions">
                 <button class="more-button" type="button" aria-label="Azioni per ${escapeHtml(entry.name)}">•••</button>
